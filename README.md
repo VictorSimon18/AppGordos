@@ -1,6 +1,6 @@
 # AppGordos 🍔
 
-PWA para que Simón y María (Zaragoza) lleven el registro de las comidas y cenas que hacen en restaurantes de comida rápida: McDonald's, KFC, Burger King, Telepizza, Domino's, Five Guys, Foster's Hollywood, Goiko, Taco Bell, Pans & Company… (y los que añadáis). Cada visita lleva sus platos, quién se comió cada uno y una valoración de 0,5 a 5 estrellas.
+PWA para que Simón y María (Zaragoza) lleven el registro de las comidas y cenas que hacen en restaurantes de comida rápida: McDonald's, KFC, Burger King, Telepizza, Domino's, Five Guys, Foster's Hollywood, Goiko, Taco Bell, Pans & Company, Popeyes… (y los que añadáis). Cada visita lleva sus platos, quién se comió cada uno y una valoración de 0,5 a 5 estrellas.
 
 - **Instalable** en el móvil (PWA) y **funciona sin conexión**.
 - **Sin framework ni paso de build**: HTML, CSS y JavaScript con módulos ES. Se sirve tal cual desde GitHub Pages.

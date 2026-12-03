@@ -5,7 +5,7 @@
 
 import { dbGet, dbSet } from "./db.js";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const KEY = "state";
 const DEVICE_KEY = "device";
 
@@ -16,7 +16,7 @@ export const PRESETS = [
   ["mcdonalds", "McDonald's", "#ffbc0d", "🍟"], ["kfc", "KFC", "#e4002b", "🍗"], ["burgerking", "Burger King", "#d62300", "🍔"],
   ["telepizza", "Telepizza", "#e2001a", "🍕"], ["dominos", "Domino's", "#006491", "🍕"], ["fiveguys", "Five Guys", "#e31b23", "🥓"],
   ["fosters", "Foster's Hollywood", "#b5121b", "🥩"], ["goiko", "Goiko", "#1a1a1a", "🍔"], ["tacobell", "Taco Bell", "#702082", "🌮"],
-  ["pans", "Pans & Company", "#00a651", "🥪"]
+  ["pans", "Pans & Company", "#00a651", "🥪"], ["popeyes", "Popeyes", "#f26b21", "🍗"]
 ];
 
 export function defaultState() {
@@ -38,7 +38,15 @@ function fillDefaults(target, defaults) {
   return target;
 }
 
-const migrations = {}; // { 2: s => {...; return s;} }
+const presetRecord = ([k, nombre, color, emoji]) => ({ id: `preset-${k}`, nombre, color, emoji, archived: false, updatedAt: PRESET_AT, deleted: false });
+const migrations = {
+  // v2: nuevo restaurante precargado, Popeyes (mismo id y fecha en todos los móviles: no se duplica al fusionar)
+  2: s => {
+    const p = PRESETS.find(x => x[0] === "popeyes");
+    if (!s.restaurants.some(r => r.id === `preset-${p[0]}`)) s.restaurants.push(presetRecord(p));
+    return s;
+  }
+};
 
 export function migrate(data) {
   let s = data;
