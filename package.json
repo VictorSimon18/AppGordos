@@ -1,0 +1,6 @@
+{
+  "name": "appgordos",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node js/merge.test.js", "icons": "node tools/make-icons.mjs" }
+}

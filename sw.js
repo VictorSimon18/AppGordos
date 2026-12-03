@@ -19,10 +19,14 @@ const FILES = [
   "js/state.js",
   "js/data.js",
   "js/ui.js",
+  "js/merge.js",
+  "js/sync.js",
+  "js/backup.js",
   "js/views/inicio.js",
   "js/views/visita.js",
   "js/views/detalle.js",
-  "js/views/ajustes.js"
+  "js/views/ajustes.js",
+  "js/views/sync-ui.js"
 ];
 
 self.addEventListener("install", event => {

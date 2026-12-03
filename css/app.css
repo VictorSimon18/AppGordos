@@ -127,6 +127,9 @@ code { background: #f6ece0; padding: 1px 6px; border-radius: 6px; font-size: .9e
 .confetti { position: fixed; top: -10px; z-index: 90; width: 10px; height: 14px; pointer-events: none; animation: fall 1.4s ease-in forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .8; } }
 
+.sync-st.ok { color: var(--green); } .sync-st.error { color: var(--red); } .sync-st.offline { color: #b9770e; }
+details > summary { list-style: none; } details > summary::before { content: "▸ "; } details[open] > summary::before { content: "▾ "; }
+
 /* ---- Escritorio */
 @media (min-width: 900px) {
   .app { max-width: 980px; } .tabbar { max-width: 560px; border-radius: 26px; bottom: 14px; height: var(--tabbar-h); padding-bottom: 6px; }

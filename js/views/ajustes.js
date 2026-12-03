@@ -3,6 +3,7 @@
 import { getState, getDevice, setDevice } from "../state.js";
 import { restaurants, saveRestaurant, newRestaurant, savePeople } from "../data.js";
 import { esc, openSheet, closeSheet, toast } from "../ui.js";
+import { syncCard, backupCard, mountSync } from "./sync-ui.js";
 
 const COLORS = ["#ff5a1f", "#ffbc0d", "#e4002b", "#d62300", "#b5121b", "#006491", "#702082", "#00a651", "#2fb463", "#1a1a1a", "#8a5a2b", "#ec6fa5"];
 
@@ -30,8 +31,9 @@ export default {
             <span class="sw" style="background:${esc(r.color)};cursor:default"></span>
             <button class="btn small" type="button" data-edit="${esc(r.id)}">Editar</button></div>`).join("")}</div>
       </section>
-      <div id="sync-slot"></div>
-      <div id="backup-slot"></div>`;
+      ${syncCard()}
+      ${backupCard()}`;
+    mountSync(root);
 
     const bindName = k => root.querySelector("#" + k).addEventListener("change", e => {
       const v = e.target.value.trim() || (k === "p1" ? "Simón" : "María");

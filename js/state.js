@@ -76,11 +76,13 @@ export function update(mutator) {
   saveTimer = setTimeout(() => persist().catch(console.error), 150);
 }
 
-/** Sustituye el estado entero (importar copia, datos que llegan de la nube). No cuenta como cambio local. */
-export async function replaceState(next) {
+/** Sustituye el estado entero. Por defecto es lo que llega de la nube (no cuenta como cambio local);
+ *  con { local: true } (importar una copia) sí, para que se suba en la próxima sincronización. */
+export async function replaceState(next, { local = false } = {}) {
   state = migrate(next);
   await persist();
   listeners.forEach(fn => fn(state));
+  if (local) changeHooks.forEach(fn => fn());
 }
 
 export async function persist() {

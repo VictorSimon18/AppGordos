@@ -6,6 +6,8 @@ import inicio from "./views/inicio.js";
 import detalle from "./views/detalle.js";
 import visita from "./views/visita.js";
 import ajustes from "./views/ajustes.js";
+import { initSync, onSyncStatus } from "./sync.js";
+import { paintSyncStatus } from "./views/sync-ui.js";
 
 const ROUTES = [
   [/^\/?$/, "inicio", inicio],
@@ -46,5 +48,7 @@ addEventListener("ag:render", route);
   await Promise.all([loadState(), loadDevice()]);
   requestPersistence();
   route();
+  onSyncStatus(paintSyncStatus);
+  initSync().then(paintSyncStatus);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(console.error);
 })();
