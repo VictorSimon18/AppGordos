@@ -97,7 +97,8 @@ code { background: #f6ece0; padding: 1px 6px; border-radius: 6px; font-size: .9e
 
 /* ---- Estrellas (admiten medias) */
 .stars { --s: 22px; display: inline-flex; vertical-align: middle; }
-.star { position: relative; width: var(--s); height: var(--s); font-size: var(--s); line-height: 1; color: #e9dccd; }
+.star { position: relative; width: var(--s); height: var(--s); font-size: var(--s); line-height: 1; }
+.star::after { content: "★"; position: absolute; inset: 0; color: #e3d3c0; }
 .star::before { content: "★"; position: absolute; inset: 0; background: linear-gradient(90deg, var(--yellow) calc(var(--f, 0) * 100%), transparent 0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; z-index: 1; }
 .star .half { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 2; background: none; border: 0; padding: 0; cursor: pointer; }
 .star .half.l { left: 0; } .star .half.r { right: 0; }
