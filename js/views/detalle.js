@@ -22,13 +22,15 @@ export default {
       ${top.length ? `<section class="card"><div class="card-h"><h2>🔁 Lo que más repetimos</h2></div><div class="list">${top.map(g => `
         <div class="row"><div class="grow"><div class="t">${esc(g.nombre)}</div><div class="small muted">${g.count} veces</div></div>${starsHTML(g.avg, "sm")}<span class="rate-val">${fmtNum(g.avg)}</span></div>`).join("")}</div></section>` : ""}
       <section class="card"><div class="card-h"><h2>Historial</h2></div>
-        ${vs.length ? `<div class="list">${vs.map(v => {
+        ${vs.length ? `<div class="visits">${vs.map(v => {
           const ds = dishes(v.id);
-          return `<div class="row" style="align-items:flex-start;flex-wrap:wrap"><div class="grow">
-            <div class="t">${fmtDate(v.fecha)} <span class="tag">${v.tipo === "cena" ? "🌙 Cena" : "☀️ Comida"}</span>${v.precioTotal != null ? ` <span class="tag" style="background:#e3f6ea;color:#1f8a4c">${fmtMoney(v.precioTotal)}</span>` : ""}</div>
-            ${v.notas ? `<div class="small muted">${esc(v.notas)}</div>` : ""}
-            ${ds.map(d => `<div class="row" style="padding:5px 0"><div class="grow"><span class="t" style="font-weight:700">${esc(d.nombre)}</span> <span class="tag who">${esc(people[d.quien] || d.quien)}</span>${d.comentario ? `<div class="small muted">“${esc(d.comentario)}”</div>` : ""}</div>${starsHTML(d.valoracion, "sm")}</div>`).join("")}
-          </div><a class="btn small ghost" href="#/visita/${esc(v.id)}">Editar</a></div>`;
+          return `<article class="visit">
+            <div class="visit-h"><div><div class="visit-date">${fmtDate(v.fecha)}</div>
+              <div class="visit-tags"><span class="tag">${v.tipo === "cena" ? "🌙 Cena" : "☀️ Comida"}</span>${v.precioTotal != null ? `<span class="tag money">${fmtMoney(v.precioTotal)}</span>` : ""}</div></div>
+              <a class="edit" href="#/visita/${esc(v.id)}" aria-label="Editar visita">✏️ Editar</a></div>
+            ${v.notas ? `<p class="visit-note">${esc(v.notas)}</p>` : ""}
+            ${ds.length ? `<ul class="dish-lines">${ds.map(d => `<li><div class="dl-main"><span class="dl-name">${esc(d.nombre)}</span> <span class="tag who">${esc(people[d.quien] || d.quien)}</span>${d.comentario ? `<div class="small muted">“${esc(d.comentario)}”</div>` : ""}</div>${starsHTML(d.valoracion, "sm")}</li>`).join("")}</ul>` : ""}
+          </article>`;
         }).join("")}</div>` : `<div class="empty-state"><span class="big">🍽️</span>Todavía no habéis ido. ¡A por la primera!</div>`}
       </section>`;
   }
