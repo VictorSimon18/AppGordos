@@ -4,6 +4,8 @@ import { loadState, loadDevice, subscribe, flush } from "./state.js";
 import { requestPersistence } from "./db.js";
 import inicio from "./views/inicio.js";
 import detalle from "./views/detalle.js";
+import ranking from "./views/ranking.js";
+import stats from "./views/stats.js";
 import visita from "./views/visita.js";
 import ajustes from "./views/ajustes.js";
 import { initSync, onSyncStatus } from "./sync.js";
@@ -13,6 +15,8 @@ const ROUTES = [
   [/^\/?$/, "inicio", inicio],
   [/^\/r\/([^/]+)$/, "inicio", detalle],
   [/^\/visita\/([^/]+)$/, "visita", visita],
+  [/^\/ranking$/, "ranking", ranking],
+  [/^\/stats$/, "stats", stats],
   [/^\/ajustes$/, "ajustes", ajustes]
 ];
 const view = document.getElementById("view");

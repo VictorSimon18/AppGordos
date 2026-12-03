@@ -116,6 +116,11 @@ code { background: #f6ece0; padding: 1px 6px; border-radius: 6px; font-size: .9e
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; } .chip { flex: none; border: 2px solid var(--line); background: #fff; border-radius: 99px; padding: 5px 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+.vbars { display: flex; gap: 4px; align-items: flex-end; height: 150px; }
+.vb { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; height: 100%; font-size: 10.5px; }
+.vv { height: 14px; font-weight: 800; color: var(--accent-d); } .vl { margin-top: 4px; color: var(--muted); font-weight: 700; text-transform: capitalize; }
+.vcol { flex: 1; width: 100%; display: flex; align-items: flex-end; } .vcol > i { display: block; width: 100%; min-height: 3px; background: linear-gradient(var(--yellow), var(--accent)); border-radius: 8px 8px 3px 3px; }
+
 /* ---- Hojas modales y avisos */
 .sheet-back { position: fixed; inset: 0; z-index: 60; background: rgba(43, 27, 18, .45); display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
 .sheet { width: 100%; max-width: 560px; max-height: 90dvh; overflow: auto; background: var(--bg); border-radius: 28px 28px 0 0; padding: 20px 18px calc(20px + var(--safe-b)); animation: up .2s; display: grid; gap: 14px; }

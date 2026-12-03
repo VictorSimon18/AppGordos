@@ -25,6 +25,8 @@ const FILES = [
   "js/views/inicio.js",
   "js/views/visita.js",
   "js/views/detalle.js",
+  "js/views/ranking.js",
+  "js/views/stats.js",
   "js/views/ajustes.js",
   "js/views/sync-ui.js"
 ];
