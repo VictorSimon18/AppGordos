@@ -101,6 +101,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field { display: grid; gap: 5px; } .field > label, .lbl { font-weight: 800; font-size: 13px; color: var(--muted); }
 .input { width: 100%; min-height: 46px; padding: 10px 14px; border: 2px solid var(--line); border-radius: var(--r-s); background: #fffdfa; outline: none; }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+/* iOS Safari: el campo de fecha se salía del cuadro y centraba el texto */
+.field, .form > * { min-width: 0; }
+input.input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; text-align: left; line-height: 1.2; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.2em; }
+input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; }
 textarea.input { min-height: 72px; resize: vertical; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); padding: 4px; border-radius: 99px; gap: 4px; }
 .seg button { border: 0; background: transparent; border-radius: 99px; padding: 9px 6px; font-weight: 800; color: var(--muted); cursor: pointer; }
