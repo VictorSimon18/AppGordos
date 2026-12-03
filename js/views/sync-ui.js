@@ -1,7 +1,9 @@
 // Interfaz de la sincronización y de la copia de seguridad: tarjetas de Ajustes y configuración paso a paso.
 
 import { openSheet, closeSheet, toast, confirmSheet, esc } from "../ui.js";
-import { connect, disconnect, syncNow, syncConfigured, syncInfo, statusText, getSyncStatus } from "../sync.js";
+import { connect, disconnect, syncNow, syncConfigured, syncInfo, statusText, getSyncStatus, photoSyncError } from "../sync.js";
+import { photoCount, pendingPhotos } from "../photos.js";
+import { getState } from "../state.js";
 import { exportBackup, readBackupFile, applyBackup } from "../backup.js";
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=AppGordos";
@@ -33,12 +35,14 @@ export function syncCard() {
         <div class="row"><span class="grow">Estado</span><b id="sync-status" class="sync-st ${st}">${esc(statusText())}</b></div>
         <div class="row"><span class="grow">Este dispositivo</span><span>${esc(info.device)}</span></div>
         <div class="row"><span class="grow">Versión</span><span class="num" id="sync-rev">${esc(revText(info))}</span></div>
+        <div class="row"><span class="grow">Fotos</span><span class="num" id="sync-photos">…</span></div>
         <div class="row"><span class="grow">Archivo en GitHub</span><a href="https://gist.github.com/${esc(info.gistId)}" target="_blank" rel="noopener">Ver Gist</a></div>
       </div>
       <div class="btn-row" style="margin-top:12px">
         <button class="btn primary" type="button" id="sync-now">Sincronizar ahora</button>
         <button class="btn danger" type="button" id="sync-off">Desconectar</button>
       </div>
+      <p class="hint" id="sync-photos-err" style="color:#b9770e;margin-top:8px" hidden></p>
       <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Configurar el otro móvil</summary>${SECOND_DEVICE}</details>
     </section>`;
 }
@@ -53,12 +57,22 @@ export function backupCard() {
     </section>`;
 }
 
+async function paintPhotoLine(root) {
+  const el = root.querySelector("#sync-photos"); if (!el) return;
+  const withPhoto = getState().visits.filter(v => !v.deleted && v.fotoV).length;
+  const [here, pend] = [await photoCount(), Object.keys(await pendingPhotos()).length];
+  el.textContent = `${Math.min(here, withPhoto)} de ${withPhoto} aquí${pend ? ` · ${pend} por subir` : ""}`;
+  const err = root.querySelector("#sync-photos-err"), msg = photoSyncError();
+  if (err) { err.textContent = msg; err.hidden = !msg; }
+}
+
 export function mountSync(root) {
+  paintPhotoLine(root);
   root.querySelector("#sync-setup")?.addEventListener("click", openSetup);
   root.querySelector("#sync-now")?.addEventListener("click", async () => {
-    await syncNow();
-    const s = getSyncStatus();
-    toast(s.state === "error" ? s.msg : "Sincronizado", { error: s.state === "error", ms: 3200 });
+    await syncNow({ force: true });
+    const s = getSyncStatus(), perr = photoSyncError();
+    toast(s.state === "error" ? s.msg : perr || "Sincronizado", { error: s.state === "error" || !!perr, ms: perr ? 5000 : 3200 });
     window.dispatchEvent(new Event("ag:render"));
   });
   root.querySelector("#sync-off")?.addEventListener("click", async () => {

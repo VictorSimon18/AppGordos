@@ -77,6 +77,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .visit-tags { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
 .tag.money { background: #e3f6ea; color: #1f8a4c; }
 .edit { font-size: 13px; font-weight: 800; color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 99px; background: var(--line); white-space: nowrap; }
+.visit-photo { position: relative; margin-top: 10px; border-radius: 12px; overflow: hidden; background: var(--line); aspect-ratio: 16 / 9; max-height: 240px; display: grid; place-items: center; color: var(--muted); font-size: 13px; font-weight: 700; }
+.visit-photo.has { cursor: zoom-in; } .visit-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-full { width: 100%; max-height: 70dvh; object-fit: contain; border-radius: 14px; background: #000; }
+.photo-box img { width: 100%; max-height: 260px; object-fit: cover; border-radius: var(--r-s); display: block; margin-bottom: 8px; }
+.photo-add { width: 100%; padding: 22px 12px; border: 2px dashed var(--line); background: #fffdfa; border-radius: var(--r-s); font-weight: 800; color: var(--muted); cursor: pointer; }
 .visit-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
 .dish-lines { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
 .dish-lines li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

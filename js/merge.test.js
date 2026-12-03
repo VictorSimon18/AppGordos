@@ -98,6 +98,14 @@ test("dos móviles con los restaurantes precargados no los duplican", () => {
   eq(M(preset(), preset()).restaurants.length, 2);
 });
 
+test("la foto (fotoV) viaja con la visita: gana la versión más reciente, también al quitarla", () => {
+  const a = st({ visits: [visit("v1", 3, { fotoV: "aaa" })] });
+  const b = st({ visits: [visit("v1", 5, { fotoV: "bbb" })] });
+  eq(M(a, b).visits[0].fotoV, "bbb");
+  const quitada = st({ visits: [visit("v1", 7, { fotoV: null })] });
+  eq(M(a, quitada).visits[0].fotoV, null);
+});
+
 // ---- Informe
 const failed = results.filter(([, e]) => e);
 const line = ([n, e]) => `${e ? "✗" : "✓"} ${n}${e ? "\n    " + e.message : ""}`;

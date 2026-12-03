@@ -1,7 +1,7 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
 // IMPORTANTE: sube VERSION cada vez que publiques cambios, para que los móviles descarguen la nueva versión.
 
-const VERSION = "v1.1.2";
+const VERSION = "v1.2.0";
 const CACHE = `appgordos-${VERSION}`;
 
 const FILES = [
@@ -22,6 +22,7 @@ const FILES = [
   "js/merge.js",
   "js/sync.js",
   "js/backup.js",
+  "js/photos.js",
   "js/views/inicio.js",
   "js/views/visita.js",
   "js/views/detalle.js",

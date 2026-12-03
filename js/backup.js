@@ -1,8 +1,9 @@
 // Copias de seguridad: exportar e importar todos los datos en un archivo .json.
-// Importar FUSIONA la copia con lo que hay (no borra nada): cada registro se queda con su versión más reciente.
+// Incluye las fotos (reducidas). Importar FUSIONA la copia con lo que hay (no borra nada): cada registro se queda con su versión más reciente.
 
 import { getState, replaceState, persist } from "./state.js";
 import { mergeStates } from "./merge.js";
+import { allPhotos, importPhotos } from "./photos.js";
 import { todayISO } from "./ui.js";
 
 const APP_ID = "appgordos";
@@ -10,7 +11,7 @@ const APP_ID = "appgordos";
 // Devuelve "shared" | "downloaded" | "cancelled"
 export async function exportBackup() {
   const data = getState();
-  const payload = { app: APP_ID, exportedAt: new Date().toISOString(), schema: data.version, data };
+  const payload = { app: APP_ID, exportedAt: new Date().toISOString(), schema: data.version, data, photos: await allPhotos() };
   const name = `appgordos-${todayISO()}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const file = new File([blob], name, { type: "application/json" });
@@ -45,6 +46,8 @@ export async function readBackupFile(file) {
 }
 
 export async function applyBackup(parsed) {
-  await replaceState(mergeStates(getState(), parsed.data), { local: true });
+  const merged = mergeStates(getState(), parsed.data);
+  await importPhotos(parsed.photos, merged.visits);   // antes de marcar el cambio local, para que se suban junto a los datos
+  await replaceState(merged, { local: true });
   await persist();
 }

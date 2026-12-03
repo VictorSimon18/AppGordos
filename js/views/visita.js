@@ -2,7 +2,8 @@
 
 import { restaurants, restaurantById, visitById, saveVisit, deleteVisit, dishes as dishesOf, dishNameSuggestions } from "../data.js";
 import { getDevice, getState } from "../state.js";
-import { esc, todayISO, toast, confirmSheet, confetti, starPicker } from "../ui.js";
+import { esc, todayISO, toast, confirmSheet, confetti, starPicker, uuid } from "../ui.js";
+import { compressImage, putPhoto, removePhoto, getPhoto, newPhotoVersion } from "../photos.js";
 
 export default {
   autoRefresh: false,   // no se repinta mientras se escribe (aunque lleguen datos de la nube)
@@ -22,6 +23,9 @@ export default {
           <div class="seg" id="v-tipo"><button type="button" data-v="comida" class="${v.tipo === "comida" ? "on" : ""}">☀️ Comida</button><button type="button" data-v="cena" class="${v.tipo === "cena" ? "on" : ""}">🌙 Cena</button></div></div>
         <div class="field"><label for="v-p">Precio total (opcional)</label><input class="input" id="v-p" type="number" inputmode="decimal" min="0" step="0.01" placeholder="€" value="${v.precioTotal ?? ""}"></div>
         <div class="field"><label for="v-n">Notas (opcional)</label><textarea class="input" id="v-n" placeholder="Cupón, sitio, qué tal el servicio…">${esc(v.notas)}</textarea></div>
+        <div class="field"><span class="lbl">Foto de recuerdo (opcional)</span>
+          <div class="photo-box" id="ph-box"></div>
+          <input type="file" id="ph-file" accept="image/*" hidden></div>
         <div id="dishes-slot"></div>
         <div class="btn-row"><button class="btn primary" type="submit">${editing ? "Guardar cambios" : "Guardar visita"}</button></div>
         ${editing ? `<button class="btn danger" type="button" id="v-del">Borrar visita</button>` : ""}
@@ -30,6 +34,28 @@ export default {
     let tipo = v.tipo;
     const form = root.querySelector("#vform");
     const list = editing ? dishesOf(editing.id).map(d => ({ ...d })) : [];
+    // ---- Foto de recuerdo
+    const photo = { data: null, removed: false };   // data: foto nueva elegida (data URL)
+    const box = form.querySelector("#ph-box"), fileInput = form.querySelector("#ph-file");
+    const paintPhoto = async () => {
+      const shown = photo.data || (!photo.removed && editing?.fotoV ? await getPhoto(editing.id, editing.fotoV) : null);
+      const waiting = !shown && !photo.removed && editing?.fotoV;
+      box.innerHTML = shown ? `<img src="${shown}" alt="Foto de la visita"><div class="btn-row"><button class="btn small" type="button" data-ph="pick">Cambiar</button><button class="btn small danger" type="button" data-ph="rm">Quitar</button></div>`
+        : `<button class="photo-add" type="button" data-ph="pick">${waiting ? "📷 La foto aún no ha llegado a este móvil" : "📷 Añadir foto"}</button>${waiting ? `<button class="btn small danger" type="button" data-ph="rm" style="margin-top:8px">Quitar foto</button>` : ""}`;
+    };
+    box.addEventListener("click", e => {
+      const b = e.target.closest("[data-ph]"); if (!b) return;
+      if (b.dataset.ph === "pick") fileInput.click();
+      else { photo.data = null; photo.removed = true; paintPhoto(); }
+    });
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files[0]; fileInput.value = "";
+      if (!f) return;
+      try { photo.data = await compressImage(f); photo.removed = false; paintPhoto(); }
+      catch (err) { toast(err.message || "No se pudo leer la foto", { error: true }); }
+    });
+    paintPhoto();
+
     const ed = dishesEditor(root.querySelector("#dishes-slot"), list, () => form.querySelector("#v-r").value);
     if (!editing) ed.add();
     form.querySelector("#v-tipo").addEventListener("click", e => {
@@ -38,7 +64,7 @@ export default {
       form.querySelectorAll("#v-tipo button").forEach(x => x.classList.toggle("on", x === b));
     });
 
-    form.addEventListener("submit", e => {
+    form.addEventListener("submit", async e => {
       e.preventDefault();
       const rid = form.querySelector("#v-r").value, fecha = form.querySelector("#v-f").value;
       if (!rid || !restaurantById(rid)) return toast("Elige el restaurante", { error: true });
@@ -46,7 +72,11 @@ export default {
       const p = form.querySelector("#v-p").value;
       const ds = ed.value();
       if (ds.error) return toast(ds.error, { error: true });
-      saveVisit({ id: editing?.id, restauranteId: rid, fecha, tipo, precioTotal: p === "" ? null : Math.max(0, Number(p)), notas: form.querySelector("#v-n").value.trim() }, ds.list);
+      const vid = editing?.id || uuid();
+      let foto = {};
+      if (photo.data) { const v = newPhotoVersion(); await putPhoto(vid, photo.data, v); foto = { fotoV: v }; }
+      else if (photo.removed && editing?.fotoV) { await removePhoto(vid); foto = { fotoV: null }; }
+      saveVisit({ id: vid, restauranteId: rid, fecha, tipo, precioTotal: p === "" ? null : Math.max(0, Number(p)), notas: form.querySelector("#v-n").value.trim(), ...foto }, ds.list);
       if (!editing) confetti();
       toast(editing ? "Visita actualizada" : "¡Visita guardada!");
       location.hash = `#/r/${rid}`;

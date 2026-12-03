@@ -48,6 +48,7 @@ addEventListener("hashchange", route);
 addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
 addEventListener("ag:render", route);
+addEventListener("ag:photos", () => { if (active && active.autoRefresh !== false) route(); });
 
 (async function init() {
   await Promise.all([loadState(), loadDevice()]);

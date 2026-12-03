@@ -12,7 +12,7 @@ PWA para que Simón y María (Zaragoza) lleven el registro de las comidas y cena
 |---|---|
 | **Inicio** | Restaurantes como tarjetas (color, nº de visitas, nota media, última visita) y el botón **+** para una visita nueva. |
 | **Detalle de restaurante** | Historial de visitas por fecha con sus platos y estrellas, y los platos que más repetís. |
-| **Nueva / editar visita** | Restaurante, fecha (hoy por defecto), comida o cena, precio, notas y platos con autocompletado de los ya usados en ese restaurante, estrellas por plato y por persona. |
+| **Nueva / editar visita** | Restaurante, fecha (hoy por defecto), comida o cena, precio, notas, una **foto de recuerdo** y platos con autocompletado de los ya usados en ese restaurante, estrellas por plato y por persona. |
 | **Ranking** | Mejores y peores platos (global y por restaurante), restaurante favorito y Simón vs María. |
 | **Stats** | Visitas por mes, gasto por mes y por restaurante (si hay precios), plato más pedido y racha de semanas con visita. |
 | **Ajustes** | Nombres de las personas, «quién soy yo» en este móvil, restaurantes (editar, añadir, archivar), sincronización y copia de seguridad. |
@@ -59,6 +59,14 @@ Usa un token **creado solo para esta app**: con el permiso `gist` puede leer y e
 - Cuando pulsas **Sincronizar ahora** en Ajustes.
 
 El estado se ve en Ajustes y como un indicador discreto en la cabecera. Sin conexión, los cambios quedan pendientes y se suben al volver.
+
+### Fotos de recuerdo
+
+Cada visita puede llevar **una foto**. Se reduce en el móvil (máx. 800 px, unos 60–100 KB) y se guarda en IndexedDB, **fuera** de los datos principales, para que la sincronización normal siga siendo ligera. La visita solo lleva `fotoV`, un código que cambia cuando se cambia o quita la foto.
+
+Con la sincronización activa, las fotos se cifran igual que los datos y se suben a un **segundo Gist secreto** («AppGordos · fotos cifradas (no editar)»), **un archivo por foto** (`foto-<id de la visita>.json`). Se suben antes que los datos, y solo se bajan las que una visita tiene y este móvil aún no. En Ajustes → Sincronización se ve cuántas fotos hay aquí y cuántas faltan por subir. Si falta alguna, abre la app en el móvil que la hizo.
+
+Límite: un Gist admite unos 300 archivos, es decir, **unas 300 fotos**. La copia de seguridad también incluye las fotos.
 
 ### Cómo funciona la fusión de datos
 
@@ -118,7 +126,8 @@ js/data.js                 Altas/ediciones/borrados lógicos y consultas
 js/merge.js                mergeStates(local, remote): fusión pura por id
 js/merge.test.js|.html     Tests de la fusión (Node o navegador)
 js/sync.js                 Gist cifrado: AES-GCM + PBKDF2 + gzip, rev y nonce, fusión automática
-js/backup.js               Exportar / importar JSON
+js/backup.js               Exportar / importar JSON (con fotos)
+js/photos.js               Fotos: reducir, guardar en IndexedDB, pendientes de subir
 js/ui.js                   Utilidades: fechas, avisos, hojas modales, estrellas, confeti
 js/views/inicio.js         Inicio
 js/views/detalle.js        Detalle de restaurante

@@ -2,7 +2,8 @@
 
 import { restaurantById, restaurantSummary, visits, dishes, dishesOfRestaurant, groupDishes } from "../data.js";
 import { getState } from "../state.js";
-import { esc, fmtDate, fmtMoney, fmtNum, starsHTML } from "../ui.js";
+import { esc, fmtDate, fmtMoney, fmtNum, starsHTML, openSheet } from "../ui.js";
+import { getPhoto } from "../photos.js";
 
 export default {
   render(root, [id]) {
@@ -28,10 +29,20 @@ export default {
             <div class="visit-h"><div><div class="visit-date">${fmtDate(v.fecha)}</div>
               <div class="visit-tags"><span class="tag">${v.tipo === "cena" ? "🌙 Cena" : "☀️ Comida"}</span>${v.precioTotal != null ? `<span class="tag money">${fmtMoney(v.precioTotal)}</span>` : ""}</div></div>
               <a class="edit" href="#/visita/${esc(v.id)}" aria-label="Editar visita">✏️ Editar</a></div>
+            ${v.fotoV ? `<div class="visit-photo" data-photo="${esc(v.id)}" data-v="${esc(v.fotoV)}"><span>📷 Foto en camino…</span></div>` : ""}
             ${v.notas ? `<p class="visit-note">${esc(v.notas)}</p>` : ""}
             ${ds.length ? `<ul class="dish-lines">${ds.map(d => `<li><div class="dl-main"><span class="dl-name">${esc(d.nombre)}</span> <span class="tag who">${esc(people[d.quien] || d.quien)}</span>${d.comentario ? `<div class="small muted">“${esc(d.comentario)}”</div>` : ""}</div>${starsHTML(d.valoracion, "sm")}</li>`).join("")}</ul>` : ""}
           </article>`;
         }).join("")}</div>` : `<div class="empty-state"><span class="big">🍽️</span>Todavía no habéis ido. ¡A por la primera!</div>`}
       </section>`;
+
+    // las fotos viven en IndexedDB: se cargan después de pintar
+    root.querySelectorAll("[data-photo]").forEach(async el => {
+      const data = await getPhoto(el.dataset.photo, el.dataset.v);
+      if (!data) return;
+      el.innerHTML = `<img src="${data}" alt="Foto de la visita" loading="lazy">`;
+      el.classList.add("has");
+      el.addEventListener("click", () => openSheet(`<img class="photo-full" src="${data}" alt="Foto de la visita"><button class="btn" type="button" data-close>Cerrar</button>`));
+    });
   }
 };

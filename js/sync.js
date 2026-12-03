@@ -15,6 +15,7 @@ import { dbGet, dbSet, dbDelete } from "./db.js";
 import { getState, replaceState, onLocalChange } from "./state.js";
 import { mergeStates } from "./merge.js";
 import { ago } from "./ui.js";
+import { pendingPhotos, localPhoto, donePending, storeRemote, pruneOrphans } from "./photos.js";
 
 const API = "https://api.github.com";
 const FILE = "appgordos.sync.json";
@@ -176,6 +177,88 @@ async function mergeAndPush(env) {
   await writeGist(env.rev + 1);
 }
 
+// ---------- Fotos de recuerdo: en un segundo Gist secreto, un archivo cifrado por foto («foto-<id visita>.json»).
+// La sincronización normal no las descarga: solo se suben las que cambian aquí y solo se bajan las que una visita
+// dice tener (`fotoV`) y que este móvil aún no tiene. Los errores de fotos no impiden sincronizar los datos.
+// Límite: un Gist admite unos 300 archivos, es decir, unas 300 fotos.
+const PHOTO_PREFIX = "foto-";
+const PHOTO_DESC = "AppGordos · fotos cifradas (no editar)";
+let upMsg = "", dlMsg = "";
+export const photoSyncError = () => upMsg || dlMsg;
+
+/** Id del Gist de fotos: el guardado, o se busca en la cuenta (lo habrá creado el otro móvil), o se crea */
+async function photoGist(create) {
+  if (cfg.photoGistId) return cfg.photoGistId;
+  let gid = null;
+  for (let page = 1; page <= 5 && !gid; page++) {
+    const list = await gh(cfg.token, `/gists?per_page=100&page=${page}`);
+    gid = list.find(g => g.description === PHOTO_DESC)?.id || null;
+    if (list.length < 100) break;
+  }
+  if (!gid && create) {
+    const g = await gh(cfg.token, "/gists", { method: "POST", body: { description: PHOTO_DESC, public: false,
+      files: { "leeme.txt": { content: "Fotos de AppGordos, cifradas con vuestra contraseña. No edites este Gist." } } } });
+    gid = g.id;
+  }
+  if (gid) { cfg.photoGistId = gid; await saveCfg(); }
+  return gid;
+}
+
+async function uploadPhotos() {
+  try {
+    upMsg = "";
+    const pend = await pendingPhotos();
+    const ids = Object.keys(pend);
+    if (!ids.length) return;
+    const gid = await photoGist(true);
+    const files = {};
+    for (const id of ids) {
+      const name = `${PHOTO_PREFIX}${id}.json`;
+      if (pend[id].op === "del") { files[name] = null; continue; }
+      const p = await localPhoto(id);
+      files[name] = p ? { content: JSON.stringify({ app: "appgordos-foto", ...(await seal(key, p)) }) } : null;
+    }
+    try { await gh(cfg.token, `/gists/${gid}`, { method: "PATCH", body: { files } }); }
+    catch (e) {
+      // borrar un archivo que nunca llegó a subirse da error: se reintenta solo con los que tienen contenido
+      const withContent = Object.fromEntries(Object.entries(files).filter(([, v]) => v));
+      if (!Object.keys(withContent).length) { if (!(e instanceof SyncError)) throw e; }
+      else await gh(cfg.token, `/gists/${gid}`, { method: "PATCH", body: { files: withContent } });
+    }
+    await donePending(pend);
+  } catch (e) { console.error(e); upMsg = e instanceof SyncError ? e.message : "No se pudieron subir las fotos"; }
+}
+
+async function downloadPhotos(force) {
+  try {
+    const visits = getState().visits;
+    await pruneOrphans(visits);
+    const want = [];
+    for (const v of visits) if (!v.deleted && v.fotoV && (await localPhoto(v.id))?.v !== v.fotoV) want.push(v);
+    if (!want.length) { dlMsg = ""; return; }
+    const missing = n => `${n === 1 ? "Falta 1 foto" : `Faltan ${n} fotos`} del otro móvil: aún no se ha${n === 1 ? "" : "n"} subido. Abre allí la app.`;
+    const gid = await photoGist(false);
+    if (!gid) { dlMsg = missing(want.length); return; }
+    // solo se descarga si el Gist de fotos ha cambiado desde el último intento (o si lo pides tú)
+    const [last] = await gh(cfg.token, `/gists/${gid}/commits?per_page=1`);
+    const ver = last?.version || "";
+    if (!force && ver && ver === cfg.photoSeenVersion) { dlMsg = missing(want.length); return; }
+    const g = await gh(cfg.token, `/gists/${gid}`);
+    const got = [];
+    for (const v of want) {
+      const f = g.files?.[`${PHOTO_PREFIX}${v.id}.json`];
+      if (!f) continue;
+      const p = await unseal(key, JSON.parse(await fileText(f)));
+      if (p?.v === v.fotoV) got.push([v.id, p]);
+    }
+    if (got.length) await storeRemote(got);
+    cfg.photoSeenVersion = ver;
+    await saveCfg();
+    dlMsg = want.length - got.length ? missing(want.length - got.length) : "";
+    if (got.length) window.dispatchEvent(new Event("ag:photos"));
+  } catch (e) { console.error(e); dlMsg = e instanceof SyncError ? e.message : "No se pudieron bajar las fotos"; }
+}
+
 // ---------- API pública
 
 /** Carga la configuración guardada y sincroniza. Se llama al arrancar la app. */
@@ -204,13 +287,15 @@ function noteLocalChange() {
 }
 
 /** Sincroniza ahora: sube, baja o fusiona según el caso */
-export function syncNow() {
+export function syncNow({ force = false } = {}) {
   if (!cfg || !key) return Promise.resolve();
   if (busy) return busy;
   if (!navigator.onLine) { setStatus("offline"); return Promise.resolve(); }
   busy = (async () => {
     setStatus("syncing");
     try {
+      // fotos primero: cuando el otro móvil vea la visita, su foto ya estará en GitHub
+      await uploadPhotos();
       const remote = await readGist(cfg.token, cfg.gistId);
       if (!remote) throw new SyncError("No se encuentra el archivo de sincronización en GitHub.");
       const sameRev = remote.rev === cfg.baseRev;
@@ -223,6 +308,7 @@ export function syncNow() {
       } else {
         await mergeAndPush(remote);   // hay cambios en los dos lados (o la nube se quedó atrás): fusión automática
       }
+      await downloadPhotos(force);
       setStatus("ok");
     } catch (e) {
       console.error(e);

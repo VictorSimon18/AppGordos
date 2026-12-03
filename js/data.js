@@ -3,6 +3,7 @@
 
 import { getState, update } from "./state.js";
 import { uuid, nowISO, toISODate, parseDate } from "./ui.js";
+import { removePhoto } from "./photos.js";
 
 const live = a => a.filter(x => !x.deleted);
 
@@ -101,6 +102,7 @@ export function saveVisit(visit, dishList = []) {
 }
 
 export function deleteVisit(id) {
+  if (visitById(id)?.fotoV) removePhoto(id).catch(console.error);
   update(s => {
     const now = nowISO();
     const v = s.visits.find(x => x.id === id); if (v) { v.deleted = true; v.updatedAt = now; }

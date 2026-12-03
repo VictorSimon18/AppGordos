@@ -43,3 +43,13 @@ export async function requestPersistence() {
   } catch { /* sin soporte */ }
   return false;
 }
+
+/** Todas las entradas cuya clave empieza por `prefix`: [[clave, valor], …] */
+export function dbEntries(prefix) {
+  return open().then(db => new Promise((resolve, reject) => {
+    const out = [];
+    const req = db.transaction(STORE, "readonly").objectStore(STORE).openCursor(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+    req.onsuccess = () => { const c = req.result; if (c) { out.push([c.key, c.value]); c.continue(); } else resolve(out); };
+    req.onerror = () => reject(req.error);
+  }));
+}
