@@ -3,11 +3,13 @@
 import { loadState, loadDevice, subscribe, flush } from "./state.js";
 import { requestPersistence } from "./db.js";
 import inicio from "./views/inicio.js";
+import detalle from "./views/detalle.js";
 import visita from "./views/visita.js";
 import ajustes from "./views/ajustes.js";
 
 const ROUTES = [
   [/^\/?$/, "inicio", inicio],
+  [/^\/r\/([^/]+)$/, "inicio", detalle],
   [/^\/visita\/([^/]+)$/, "visita", visita],
   [/^\/ajustes$/, "ajustes", ajustes]
 ];

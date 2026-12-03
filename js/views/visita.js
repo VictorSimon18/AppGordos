@@ -1,7 +1,8 @@
 // Nueva / editar visita: restaurante, fecha, comida o cena, precio y notas.
 
-import { restaurants, restaurantById, visitById, saveVisit, deleteVisit } from "../data.js";
-import { esc, todayISO, toast, confirmSheet, confetti } from "../ui.js";
+import { restaurants, restaurantById, visitById, saveVisit, deleteVisit, dishes as dishesOf, dishNameSuggestions } from "../data.js";
+import { getDevice, getState } from "../state.js";
+import { esc, todayISO, toast, confirmSheet, confetti, starPicker } from "../ui.js";
 
 export default {
   autoRefresh: false,   // no se repinta mientras se escribe (aunque lleguen datos de la nube)
@@ -28,6 +29,9 @@ export default {
 
     let tipo = v.tipo;
     const form = root.querySelector("#vform");
+    const list = editing ? dishesOf(editing.id).map(d => ({ ...d })) : [];
+    const ed = dishesEditor(root.querySelector("#dishes-slot"), list, () => form.querySelector("#v-r").value);
+    if (!editing) ed.add();
     form.querySelector("#v-tipo").addEventListener("click", e => {
       const b = e.target.closest("[data-v]"); if (!b) return;
       tipo = b.dataset.v;
@@ -40,7 +44,9 @@ export default {
       if (!rid || !restaurantById(rid)) return toast("Elige el restaurante", { error: true });
       if (!fecha) return toast("Pon la fecha", { error: true });
       const p = form.querySelector("#v-p").value;
-      saveVisit({ id: editing?.id, restauranteId: rid, fecha, tipo, precioTotal: p === "" ? null : Math.max(0, Number(p)), notas: form.querySelector("#v-n").value.trim() }, []);
+      const ds = ed.value();
+      if (ds.error) return toast(ds.error, { error: true });
+      saveVisit({ id: editing?.id, restauranteId: rid, fecha, tipo, precioTotal: p === "" ? null : Math.max(0, Number(p)), notas: form.querySelector("#v-n").value.trim() }, ds.list);
       if (!editing) confetti();
       toast(editing ? "Visita actualizada" : "¡Visita guardada!");
       location.hash = `#/r/${rid}`;
@@ -54,3 +60,51 @@ export default {
     });
   }
 };
+
+// ---- Editor de platos: nombre (con autocompletado), quién, estrellas y comentario
+function dishesEditor(slot, list, getRid) {
+  const { people } = getState().settings;
+  slot.innerHTML = `<div class="field"><span class="lbl">Platos</span></div><datalist id="dish-names"></datalist><div class="form" id="dish-list"></div>
+    <button class="btn" type="button" id="dish-add" style="margin-top:10px;width:100%">+ Añadir plato</button>`;
+  const box = slot.querySelector("#dish-list");
+  const fillNames = () => { slot.querySelector("#dish-names").innerHTML = dishNameSuggestions(getRid()).map(n => `<option value="${esc(n)}">`).join(""); };
+  fillNames();
+  document.getElementById("v-r")?.addEventListener("change", fillNames);
+
+  function paint(d, el) {
+    el.innerHTML = `<div class="dish-top"><input class="input" list="dish-names" placeholder="Plato (Big Mac, Bucket…)" value="${esc(d.nombre)}" maxlength="60" autocomplete="off" data-f="nombre"><button type="button" class="x" aria-label="Quitar plato" data-rm>✕</button></div>
+      <div class="seg" data-f="quien"><button type="button" data-v="p1" class="${d.quien === "p1" ? "on" : ""}">${esc(people.p1)}</button><button type="button" data-v="p2" class="${d.quien === "p2" ? "on" : ""}">${esc(people.p2)}</button></div>
+      <div class="dish-rate"><span class="stars-slot"></span><span class="rate-val">${d.valoracion ? d.valoracion : "–"}</span></div>
+      <input class="input" placeholder="Comentario (opcional)" value="${esc(d.comentario || "")}" maxlength="200" data-f="comentario">`;
+    el.querySelector(".stars-slot").replaceWith(starPicker(d.valoracion || 0, v => { d.valoracion = v; el.querySelector(".rate-val").textContent = v || "–"; }));
+  }
+  function add(d = { nombre: "", quien: getDevice().me, valoracion: 0, comentario: "" }) {
+    if (!list.includes(d)) list.push(d);
+    const el = document.createElement("div"); el.className = "dish"; el._d = d;
+    paint(d, el); box.appendChild(el);
+    return el;
+  }
+  list.forEach(d => add(d));
+  box.addEventListener("input", e => { const f = e.target.dataset.f, el = e.target.closest(".dish"); if (f && el && f !== "quien") el._d[f] = e.target.value; });
+  box.addEventListener("click", e => {
+    const el = e.target.closest(".dish"); if (!el) return;
+    if (e.target.closest("[data-rm]")) { list.splice(list.indexOf(el._d), 1); el.remove(); }
+    const q = e.target.closest('[data-f="quien"] [data-v]');
+    if (q) { el._d.quien = q.dataset.v; el.querySelectorAll('[data-f="quien"] button').forEach(b => b.classList.toggle("on", b === q)); }
+  });
+  slot.querySelector("#dish-add").addEventListener("click", () => add().querySelector("input").focus());
+  return {
+    add,
+    value() {
+      const out = [];
+      for (const d of list) {
+        const nombre = (d.nombre || "").trim();
+        if (!nombre && !d.valoracion && !d.comentario) continue;      // plato vacío: se ignora
+        if (!nombre) return { error: "Falta el nombre de un plato" };
+        if (!d.valoracion) return { error: `Pon estrellas a «${nombre}»` };
+        out.push({ id: d.id, nombre, quien: d.quien, valoracion: d.valoracion, comentario: (d.comentario || "").trim() });
+      }
+      return { list: out };
+    }
+  };
+}
