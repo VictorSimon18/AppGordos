@@ -1,7 +1,7 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
 // IMPORTANTE: sube VERSION cada vez que publiques cambios, para que los móviles descarguen la nueva versión.
 
-const VERSION = "v0.1.0";
+const VERSION = "v1.0.0";
 const CACHE = `appgordos-${VERSION}`;
 
 const FILES = [
