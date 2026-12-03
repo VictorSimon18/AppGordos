@@ -30,6 +30,7 @@ function route() {
     active = mod;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     view.replaceChildren();
+    view.onclick = null;
     mod.render(view, m.slice(1).map(decodeURIComponent), new URLSearchParams(query));
     scrollTo(0, 0);
     return;
